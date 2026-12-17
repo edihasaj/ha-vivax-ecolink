@@ -45,9 +45,9 @@ def test_decode_telemetry() -> None:
     assert data.operating_mode == "Cool"
     assert data.zone1_target == 18
     assert data.compressor_frequency == 0
-    assert data.outdoor_temperature == 17
-    assert data.water_inlet_temperature == 18
-    assert data.water_outlet_temperature == 19
+    assert data.outdoor_temperature == 21
+    assert data.water_inlet_temperature == 22
+    assert data.water_outlet_temperature == 23
     assert data.current_power == 1
     assert data.total_electricity == 12914
     assert data.total_thermal_energy == 54286
@@ -95,11 +95,16 @@ def test_reject_wrong_declared_length() -> None:
 
 
 def test_decode_subzero_temperature() -> None:
-    """Sub-zero outdoor readings below 200 decode as negative Celsius."""
-    assert decode_temperature(197) == -3.0
-    assert decode_temperature(196) == -4.0
-    assert decode_temperature(200) == 0.0
-    assert decode_temperature(233) == 33.0
+    """Vendor codec 'temp' bytes decode as (byte + 60) wrapped at 0x80."""
+    assert decode_temperature(192) == -4.0
+    assert decode_temperature(195) == -1.0
+    assert decode_temperature(196) == 0.0
+    assert decode_temperature(200) == 4.0
+    assert decode_temperature(230) == 34.0
+    assert decode_temperature(235) == 39.0
+    assert decode_temperature(255) == 59.0
+    assert decode_temperature(0) == 60.0
+    assert decode_temperature(2) == 62.0
     assert decode_temperature(0x7F) is None
 
 

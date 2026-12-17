@@ -75,10 +75,18 @@ def decode_cloud_payload(response_hex: str, expected_subtype: int) -> bytes:
 
 
 def decode_temperature(value: int) -> float | None:
-    """Decode the controller's negative-capable temperature byte."""
+    """Decode the KJRH-120L vendor codec 'temp' byte.
+
+    Matches T_0000_C3_17100003_2024011601.lua (``value_type == "temp"``):
+    add 60 and wrap values >= 0x80 by subtracting 256 (0xC4 -> 0 °C,
+    0xC8 -> 4 °C, 0xEB -> 39 °C, 0xC3 -> -1 °C, 0x02 -> 62 °C, 0x7F -> None).
+    """
     if value == 0x7F:
         return None
-    return float(value - 200 if value >= 128 else value)
+    temp = value + 60
+    if temp >= 0x80:
+        temp -= 256
+    return float(temp)
 
 
 def _decode_ascii_field(raw: bytes) -> str:
