@@ -130,3 +130,16 @@ def test_decode_error_codes_and_defrost_flags() -> None:
     status[42] = 0
     unit[14] = 4
     assert decode_error_code(bytes(status), bytes(unit)) == "P6-4"
+
+
+def test_decode_water_flow_l_min() -> None:
+    """Decode waterFlow (m^3/h * 100 at energy_offset - 12) into L/min."""
+    unit = bytearray(UNIT)
+    energy_offset = unit.find(b"\x19\x21W") - 24
+    # 1.42 m^3/h -> 23.7 L/min
+    unit[energy_offset - 12 : energy_offset - 10] = (142).to_bytes(2, "big")
+    assert decode_telemetry(STATUS, bytes(unit)).water_flow == 23.7
+
+    # Sentinel 0xFFFF returns None.
+    unit[energy_offset - 12 : energy_offset - 10] = b"\xff\xff"
+    assert decode_telemetry(STATUS, bytes(unit)).water_flow is None

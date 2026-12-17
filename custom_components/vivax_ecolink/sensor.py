@@ -17,6 +17,7 @@ from homeassistant.const import (
     UnitOfFrequency,
     UnitOfPower,
     UnitOfTemperature,
+    UnitOfVolumeFlowRate,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -162,6 +163,15 @@ DESCRIPTIONS = (
         translation_key="error_code",
         icon="mdi:alert-circle-outline",
         value_fn=lambda data: data.error_code,
+    ),
+    VivaxSensorDescription(
+        key="water_flow",
+        translation_key="water_flow",
+        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
+        native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_MINUTE,
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:waves",
+        value_fn=lambda data: data.water_flow,
     ),
 )
 

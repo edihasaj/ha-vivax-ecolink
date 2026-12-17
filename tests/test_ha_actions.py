@@ -291,12 +291,15 @@ class HaPowerActionTests(unittest.IsolatedAsyncioTestCase):
         unit[40] = 1
         unit[66] = 1
         unit[90:93] = b"\x19\x21W"
+        # energy_offset = 90 - 24 = 66; waterFlow at 66 - 12 = 54 -> 142 => 23.7 L/min
+        unit[54:56] = (142).to_bytes(2, "big")
         self.status = bytes(status)
         self.client.payload.side_effect = lambda _device, subtype: (
             bytes(status) if subtype == 1 else bytes(unit)
         )
         await self.coordinator.async_refresh()
         self.assertEqual(self.coordinator.data.error_code, "E0")
+        self.assertEqual(self.coordinator.data.water_flow, 23.7)
         by_key = {
             desc.key: VivaxBinarySensor(self.coordinator, desc).is_on
             for desc in BINARY_DESCRIPTIONS

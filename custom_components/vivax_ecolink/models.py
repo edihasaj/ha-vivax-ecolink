@@ -68,3 +68,4 @@ class VivaxTelemetry:
     error_code: str = "none"
     defrost_active: bool = False
     water_pump_running: bool | None = None
+    water_flow: float | None = None

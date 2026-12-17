@@ -62,7 +62,8 @@
       "cooling_thermal_energy": {"name": "Cooling thermal energy"},
       "lifetime_cop": {"name": "Lifetime COP"},
       "heating_cop": {"name": "Heating COP"},
-      "error_code": {"name": "Error code"}
+      "error_code": {"name": "Error code"},
+      "water_flow": {"name": "Water flow"}
     }
   }
 }

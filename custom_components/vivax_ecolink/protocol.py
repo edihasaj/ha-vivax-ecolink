@@ -116,6 +116,17 @@ def _u32(payload: bytes, offset: int) -> int:
     return int.from_bytes(payload[offset : offset + 4], "big")
 
 
+def _water_flow_l_min(unit: bytes, energy_offset: int) -> float | None:
+    """Decode waterFlow (uint16_t_100 m^3/h at energy_offset - 12) as L/min."""
+    offset = energy_offset - 12
+    if offset < 0 or len(unit) < offset + 2:
+        return None
+    raw = int.from_bytes(unit[offset : offset + 2], "big")
+    if raw == 0xFFFF:
+        return None
+    return round(raw / 6.0, 1)
+
+
 def _cop(consumed: int, produced: int) -> float | None:
     return round(produced / consumed, 2) if consumed else None
 
@@ -164,4 +175,5 @@ def decode_telemetry(status: bytes, unit: bytes) -> VivaxTelemetry:
         error_code=decode_error_code(status, unit),
         defrost_active=bool(unit[40]) if len(unit) > 40 else False,
         water_pump_running=bool(unit[66]) if len(unit) > 66 else None,
+        water_flow=_water_flow_l_min(unit, energy_offset),
     )
