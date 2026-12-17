@@ -65,3 +65,6 @@ class VivaxTelemetry:
     cooling_thermal_energy: int
     lifetime_cop: float | None
     heating_cop: float | None
+    error_code: str = "none"
+    defrost_active: bool = False
+    water_pump_running: bool | None = None

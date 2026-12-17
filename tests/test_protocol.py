@@ -7,7 +7,9 @@ import pytest
 from custom_components.vivax_ecolink.protocol import (
     ProtocolError,
     decode_cloud_payload,
+    decode_error_code,
     decode_telemetry,
+    decode_temperature,
     short_query,
 )
 
@@ -55,6 +57,9 @@ def test_decode_telemetry() -> None:
     assert data.cooling_thermal_energy == 7973
     assert data.lifetime_cop == 4.2
     assert data.heating_cop == 4.06
+    assert data.error_code == "none"
+    assert data.defrost_active is False
+    assert data.water_pump_running is False
 
 
 def test_decode_variable_length_unit_frame() -> None:
@@ -87,3 +92,41 @@ def test_reject_wrong_declared_length() -> None:
     frame = bytes([0xAA, 0, 0xC3, 0, 0, 0, 0, 0, 0, 0]) + body + b"\x00"
     with pytest.raises(ProtocolError, match="Payload length"):
         decode_cloud_payload(frame.hex(), 0x01)
+
+
+def test_decode_subzero_temperature() -> None:
+    """Sub-zero outdoor readings below 200 decode as negative Celsius."""
+    assert decode_temperature(197) == -3.0
+    assert decode_temperature(196) == -4.0
+    assert decode_temperature(200) == 0.0
+    assert decode_temperature(233) == 33.0
+    assert decode_temperature(0x7F) is None
+
+
+def test_decode_error_codes_and_defrost_flags() -> None:
+    """Decode active error strings, numeric fallbacks, defrost, and pump flags."""
+    status = bytearray(STATUS)
+    unit = bytearray(UNIT)
+
+    # Error string E0 in error_code_str (bytes 50..61).
+    status[50:62] = b"E0" + b"\xff" * 10
+    unit[40] = 1
+    unit[66] = 1
+    data = decode_telemetry(bytes(status), bytes(unit))
+    assert data.error_code == "E0"
+    assert data.defrost_active is True
+    assert data.water_pump_running is True
+
+    # Fallback to error_new_code (bytes 62..66) when error_code_str is '/'.
+    status[50:62] = b"/" + b"\xff" * 11
+    status[62:67] = b"E8" + b"\xff" * 3
+    assert decode_error_code(bytes(status), bytes(unit)) == "E8"
+
+    # Fallback to numeric status[42] and unit[14] (P6).
+    status[62:67] = b"0" + b"\xff" * 4
+    status[42] = 12
+    assert decode_error_code(bytes(status), bytes(unit)) == "ERR-12"
+
+    status[42] = 0
+    unit[14] = 4
+    assert decode_error_code(bytes(status), bytes(unit)) == "P6-4"

@@ -78,7 +78,36 @@ def decode_temperature(value: int) -> float | None:
     """Decode the controller's negative-capable temperature byte."""
     if value == 0x7F:
         return None
-    return float(value - 200 if value >= 200 else value)
+    return float(value - 200 if value >= 128 else value)
+
+
+def _decode_ascii_field(raw: bytes) -> str:
+    """Extract printable ASCII characters from an 0xFF/0x00-padded vendor string."""
+    cleaned = bytearray()
+    for byte in raw:
+        if byte in (0x00, 0xFF):
+            break
+        if 0x20 <= byte <= 0x7E:
+            cleaned.append(byte)
+    return cleaned.decode("ascii").strip()
+
+
+def decode_error_code(status: bytes, unit: bytes) -> str:
+    """Return the active controller fault/protection code, or 'none' when clean."""
+    inactive = {"", "/", "0", "00", "none", "None"}
+    if len(status) >= 62:
+        code_str = _decode_ascii_field(status[50:62])
+        if code_str not in inactive:
+            return code_str
+    if len(status) >= 67:
+        new_code = _decode_ascii_field(status[62:67])
+        if new_code not in inactive:
+            return new_code
+    if len(status) > 42 and status[42] not in (0, 0xFF):
+        return f"ERR-{status[42]}"
+    if len(unit) > 14 and unit[14] not in (0, 0xFF):
+        return f"P6-{unit[14]}"
+    return "none"
 
 
 def _u32(payload: bytes, offset: int) -> int:
@@ -132,4 +161,7 @@ def decode_telemetry(status: bytes, unit: bytes) -> VivaxTelemetry:
         cooling_thermal_energy=total_thermal - heating_thermal,
         lifetime_cop=_cop(total_electricity, total_thermal),
         heating_cop=_cop(heating_electricity, heating_thermal),
+        error_code=decode_error_code(status, unit),
+        defrost_active=bool(unit[40]) if len(unit) > 40 else False,
+        water_pump_running=bool(unit[66]) if len(unit) > 66 else None,
     )

@@ -13,6 +13,12 @@ try:
     from homeassistant.core import HomeAssistant
     from homeassistant.exceptions import HomeAssistantError
 
+    from custom_components.vivax_ecolink.binary_sensor import (
+        DESCRIPTIONS as BINARY_DESCRIPTIONS,
+    )
+    from custom_components.vivax_ecolink.binary_sensor import (
+        VivaxBinarySensor,
+    )
     from custom_components.vivax_ecolink.cloud import AuthenticationError, CloudError
     from custom_components.vivax_ecolink.coordinator import VivaxCoordinator
     from custom_components.vivax_ecolink.models import VivaxDevice
@@ -272,6 +278,33 @@ class HaPowerActionTests(unittest.IsolatedAsyncioTestCase):
                 )
                 self.client.login.assert_not_awaited()
                 self.assertTrue(self.coordinator.data.controller_power)
+
+    async def test_error_code_and_defrost_entities_reflect_controller_flags(
+        self,
+    ) -> None:
+        status = bytearray(85)
+        status[: len(ON)] = ON
+        status[50:62] = b"E0" + b"\xff" * 10
+        status[62:67] = b"0" + b"\xff" * 4
+        unit = bytearray(120)
+        unit[1] = 3
+        unit[40] = 1
+        unit[66] = 1
+        unit[90:93] = b"\x19\x21W"
+        self.status = bytes(status)
+        self.client.payload.side_effect = lambda _device, subtype: (
+            bytes(status) if subtype == 1 else bytes(unit)
+        )
+        await self.coordinator.async_refresh()
+        self.assertEqual(self.coordinator.data.error_code, "E0")
+        by_key = {
+            desc.key: VivaxBinarySensor(self.coordinator, desc).is_on
+            for desc in BINARY_DESCRIPTIONS
+        }
+        self.assertEqual(
+            by_key,
+            {"fault": True, "defrost": True, "water_pump": True},
+        )
 
 
 if __name__ == "__main__":

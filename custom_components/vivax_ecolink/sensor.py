@@ -157,6 +157,12 @@ DESCRIPTIONS = (
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=lambda data: data.heating_cop,
     ),
+    VivaxSensorDescription(
+        key="error_code",
+        translation_key="error_code",
+        icon="mdi:alert-circle-outline",
+        value_fn=lambda data: data.error_code,
+    ),
 )
 
 

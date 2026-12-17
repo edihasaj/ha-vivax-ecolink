@@ -37,6 +37,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "fault": {"name": "Fault"},
+      "defrost": {"name": "Defrost"},
+      "water_pump": {"name": "Water pump"}
+    },
     "switch": {
       "zone1_power": {"name": "Zone 1 power"}
     },
@@ -56,7 +61,8 @@
       "cooling_electricity": {"name": "Cooling electricity"},
       "cooling_thermal_energy": {"name": "Cooling thermal energy"},
       "lifetime_cop": {"name": "Lifetime COP"},
-      "heating_cop": {"name": "Heating COP"}
+      "heating_cop": {"name": "Heating COP"},
+      "error_code": {"name": "Error code"}
     }
   }
 }
